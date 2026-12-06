@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '../../stores/auth-store';
 import { apiRequest } from '../../lib/api';
 import type {
   Ingredient,
@@ -17,6 +18,8 @@ import {
   DomainInput,
   DomainSelect,
   FormNotice,
+  formatDateTime,
+  localizedName,
   PageFrame,
   SearchPager,
   SelectOptions,
@@ -28,6 +31,19 @@ import {
   usePagedData,
 } from './shared';
 import { useQuery } from '@tanstack/react-query';
+
+function movementLabel(type: string, t: ReturnType<typeof useDomainText>) {
+  const labels: Record<string, string> = {
+    INITIAL_STOCK: t.movementInitial,
+    PURCHASE: t.movementPurchase,
+    SALE_CONSUMPTION: t.movementSale,
+    WRITE_OFF: t.movementWriteOff,
+    INVENTORY_SURPLUS: t.movementSurplus,
+    INVENTORY_SHORTAGE: t.movementShortage,
+    RETURN_TO_STOCK: t.movementReturn,
+  };
+  return labels[type] ?? type;
+}
 
 function useInventoryIngredients() {
   return useQuery({
@@ -53,6 +69,7 @@ function IngredientSelector({
   label: string;
 }) {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const ingredients = useInventoryIngredients();
   return (
     <DomainSelect
@@ -62,7 +79,7 @@ function IngredientSelector({
       required
       options={(ingredients.data?.data ?? []).map((ingredient) => ({
         value: ingredient.id,
-        label: `${ingredient.nameUz} / ${ingredient.nameRu} (${ingredient.quantityOnHand} ${t[unitNames[ingredient.unit]]})`,
+        label: `${localizedName(ingredient, language)} (${ingredient.quantityOnHand} ${t[unitNames[ingredient.unit]]})`,
       }))}
     />
   );
@@ -76,6 +93,7 @@ function MovementTable({
   title: string;
 }) {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const list = usePagedData<StockMovement>(
     `movements-${type}`,
     '/inventory/movements',
@@ -96,8 +114,8 @@ function MovementTable({
         rows={list.query.data?.data ?? []}
         empty={t.empty}
         columns={[
-          { key: 'date', label: t.date, value: (row) => row.createdAt, render: (row) => new Date(row.createdAt).toLocaleString() },
-          { key: 'ingredient', label: t.ingredient, value: (row) => row.ingredient.nameUz, render: (row) => `${row.ingredient.nameUz} / ${row.ingredient.nameRu}` },
+          { key: 'date', label: t.date, value: (row) => row.createdAt, render: (row) => formatDateTime(row.createdAt, language) },
+          { key: 'ingredient', label: t.ingredient, value: (row) => localizedName(row.ingredient, language), render: (row) => localizedName(row.ingredient, language) },
           { key: 'quantity', label: t.quantity, value: (row) => Number(row.quantityDelta), render: (row) => `${row.quantityDelta} ${t[unitNames[row.unit]]}` },
           { key: 'before', label: t.before, value: (row) => Number(row.balanceBefore), render: (row) => row.balanceBefore },
           { key: 'after', label: t.after, value: (row) => Number(row.balanceAfter), render: (row) => row.balanceAfter },
@@ -111,6 +129,7 @@ function MovementTable({
 
 export function PurchasesPage() {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const queryClient = useQueryClient();
   const list = usePagedData<Purchase>('purchases', '/inventory/purchases');
   const ingredients = useInventoryIngredients();
@@ -191,7 +210,7 @@ export function PurchasesPage() {
         </div>
         <p className="muted">
           {selectedIngredient
-            ? `${selectedIngredient.nameUz}: ${selectedIngredient.quantityOnHand} ${t[unitNames[selectedIngredient.unit]]} → ${selectedIngredient.weightedAverageCost ?? '—'}`
+            ? `${localizedName(selectedIngredient, language)}: ${selectedIngredient.quantityOnHand} ${t[unitNames[selectedIngredient.unit]]} → ${selectedIngredient.weightedAverageCost ?? '—'}`
             : t.purchases}
         </p>
         <FormNotice error={mutation.error} success={success} />
@@ -211,8 +230,8 @@ export function PurchasesPage() {
           rows={list.query.data?.data ?? []}
           empty={t.empty}
           columns={[
-            { key: 'date', label: t.date, value: (row) => row.purchasedAt, render: (row) => new Date(row.purchasedAt).toLocaleString() },
-            { key: 'ingredient', label: t.ingredient, value: (row) => row.items[0]?.ingredient.nameUz ?? '', render: (row) => row.items.map((item) => `${item.ingredient.nameUz} · ${item.quantity} ${t[unitNames[item.unit]]}`).join(', ') },
+            { key: 'date', label: t.date, value: (row) => row.purchasedAt, render: (row) => formatDateTime(row.purchasedAt, language) },
+            { key: 'ingredient', label: t.ingredient, value: (row) => row.items[0] ? localizedName(row.items[0].ingredient, language) : '', render: (row) => row.items.map((item) => `${localizedName(item.ingredient, language)} · ${item.quantity} ${t[unitNames[item.unit]]}`).join(', ') },
             { key: 'total', label: t.total, value: (row) => Number(row.totalAmount), render: (row) => row.totalAmount },
             { key: 'payment', label: t.paymentMethod, value: (row) => row.paymentMethod, render: (row) => row.paymentMethod === 'CASH' ? t.cash : t.card },
             { key: 'actor', label: t.actor, value: (row) => row.operation.actor.name, render: (row) => row.operation.actor.name },
@@ -388,6 +407,7 @@ function CountItemEditor({
   item: InventoryCountItem;
 }) {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const queryClient = useQueryClient();
   const [actualQuantity, setActualQuantity] = useState(item.actualQuantity ?? '');
   const save = useMutation({
@@ -402,7 +422,7 @@ function CountItemEditor({
 
   return (
     <tr>
-      <td>{item.ingredient.nameUz} / {item.ingredient.nameRu}</td>
+      <td>{localizedName(item.ingredient, language)}</td>
       <td>{item.accountedQuantity} {t[unitNames[item.ingredient.unit]]}</td>
       <td>
         <div className="count-input">
@@ -433,6 +453,7 @@ function CountItemEditor({
 
 export function InventoryCountsPage() {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const queryClient = useQueryClient();
   const list = usePagedData<InventoryCount>('inventory-counts', '/inventory/counts');
   const [selectedId, setSelectedId] = useState('');
@@ -480,7 +501,7 @@ export function InventoryCountsPage() {
           rows={list.query.data?.data ?? []}
           empty={t.empty}
           columns={[
-            { key: 'date', label: t.date, value: (row) => row.countedAt, render: (row) => new Date(row.countedAt).toLocaleString() },
+            { key: 'date', label: t.date, value: (row) => row.countedAt, render: (row) => formatDateTime(row.countedAt, language) },
             { key: 'status', label: t.active, value: (row) => row.status, render: (row) => row.status === 'DRAFT' ? t.draft : t.confirmed },
             { key: 'items', label: t.itemCount, value: (row) => row.items.length, render: (row) => row.items.length },
             {
@@ -497,7 +518,7 @@ export function InventoryCountsPage() {
         />
         {selected && (
           <div className="count-detail">
-            <h2>{t.inventoryCounts}: {new Date(selected.countedAt).toLocaleString()}</h2>
+            <h2>{t.inventoryCounts}: {formatDateTime(selected.countedAt, language)}</h2>
             <div className="table-scroll">
               <table className="domain-table">
                 <thead>
@@ -546,6 +567,7 @@ export function InventoryCountsPage() {
 
 export function StockHistoryPage() {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const [type, setType] = useState('');
   const list = usePagedData<StockMovement>(
     'stock-history',
@@ -568,7 +590,7 @@ export function StockHistoryPage() {
                   'INVENTORY_SURPLUS',
                   'INVENTORY_SHORTAGE',
                   'RETURN_TO_STOCK',
-                ].map((value) => ({ value, label: value }))}
+                ].map((value) => ({ value, label: movementLabel(value, t) }))}
               />
             </select>
           </DomainField>
@@ -585,9 +607,9 @@ export function StockHistoryPage() {
           rows={list.query.data?.data ?? []}
           empty={t.empty}
           columns={[
-            { key: 'date', label: t.date, value: (row) => row.createdAt, render: (row) => new Date(row.createdAt).toLocaleString() },
-            { key: 'ingredient', label: t.ingredient, value: (row) => row.ingredient.nameUz, render: (row) => `${row.ingredient.nameUz} / ${row.ingredient.nameRu}` },
-            { key: 'type', label: t.movementType, value: (row) => row.type, render: (row) => row.type },
+            { key: 'date', label: t.date, value: (row) => row.createdAt, render: (row) => formatDateTime(row.createdAt, language) },
+            { key: 'ingredient', label: t.ingredient, value: (row) => localizedName(row.ingredient, language), render: (row) => localizedName(row.ingredient, language) },
+            { key: 'type', label: t.movementType, value: (row) => row.type, render: (row) => movementLabel(row.type, t) },
             { key: 'quantity', label: t.quantity, value: (row) => Number(row.quantityDelta), render: (row) => `${row.quantityDelta} ${t[unitNames[row.unit]]}` },
             { key: 'before', label: t.before, value: (row) => Number(row.balanceBefore), render: (row) => row.balanceBefore },
             { key: 'after', label: t.after, value: (row) => Number(row.balanceAfter), render: (row) => row.balanceAfter },

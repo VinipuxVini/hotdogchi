@@ -27,6 +27,8 @@ import {
   StockHistoryPage,
   WriteOffsPage,
 } from './features/domain/DomainPages';
+import { OrdersHistoryPage } from './features/pos/OrdersHistoryPage';
+import { POSPage } from './features/pos/POSPage';
 import './App.css';
 
 interface User {
@@ -209,6 +211,8 @@ function WorkspaceLayout({ user }: { user: User }) {
         <nav aria-label={t.navigation}>
           {[
             ['/', labels.dashboard],
+            ['/pos', labels.pos],
+            ['/orders', labels.orderHistory],
             ['/categories', labels.categories],
             ['/products', labels.products],
             ['/ingredients', labels.ingredients],
@@ -292,7 +296,17 @@ export default function App() {
   const language = useAuthStore((state) => state.language);
   const session = useQuery<User | null>({
     queryKey: ['auth', 'me'],
-    queryFn: () => apiRequest<User>('/auth/me'),
+    queryFn: async () => {
+      try {
+        return await apiRequest<User>('/auth/me');
+      } catch (error) {
+        const cachedUser = useAuthStore.getState().user;
+        if (!navigator.onLine && error instanceof TypeError && cachedUser) {
+          return cachedUser;
+        }
+        throw error;
+      }
+    },
     retry: false,
     staleTime: 30_000,
   });
@@ -334,6 +348,8 @@ export default function App() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="pos" element={<POSPage />} />
+        <Route path="orders" element={<OrdersHistoryPage />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="ingredients" element={<IngredientsPage />} />

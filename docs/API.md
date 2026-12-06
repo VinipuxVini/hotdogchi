@@ -1,7 +1,7 @@
 
 # API
 
-The running API uses `/api/v1`. Swagger/OpenAPI is available at `/api/v1/docs`. All catalog and inventory routes require JWT authentication and `ADMIN` or `CASHIER`. The backend validates DTOs and rejects unknown properties.
+The API uses `/api/v1`. Swagger/OpenAPI is available at `/api/v1/docs`. Catalog, inventory, and order routes require JWT authentication and `ADMIN` or `CASHIER`. The backend validates DTOs and rejects unknown properties. Stage 3 routes are implemented but remain under verification; do not treat them as production-ready yet.
 
 ## Foundation
 
@@ -51,6 +51,21 @@ All stock-posting routes require a unique `Idempotency-Key` header. Replaying a 
 
 For paginated list endpoints, response shape is `{ data, page, pageSize, total }`. Decimal values are JSON strings. Stock-operation dates are ISO-8601.
 
+## Orders, payments, returns, and offline sync — Stage 3 in progress
+
+- `GET /offline/menu` — return active categories/products and the server-stored snapshot ID for the current administrator/cashier.
+- `POST /offline/orders/sync` — synchronize a closed offline order using `clientId`, `snapshotId`, order type/table, product IDs/quantities, payment method, and client close time. The server obtains prices, costs, and recipe details from the stored snapshot; retries with the same payload are idempotent.
+- `GET /orders` — paginated history with optional `search`, `status`, `type`, `paymentMethod`, `from`, and `to`.
+- `POST /orders` — create an editable online order using a unique client UUID and product IDs/quantities.
+- `GET /orders/:id` — retrieve order, payment, cancellation, and refund details.
+- `PATCH /orders/:id/items` — replace lines on an open online order.
+- `PATCH /orders/:id/type` — update an open order's type/table number.
+- `POST /orders/:id/close` — accept one full cash/card payment and deduct recipe stock atomically. Requires `Idempotency-Key`.
+- `POST /orders/:id/cancel` — cancel a closed order after current-password confirmation and a reason.
+- `POST /orders/:id/refunds` — record a separate cash/card refund with amount and reason. Requires `Idempotency-Key`.
+
+The order endpoints retain history and do not support debt, split tender, or partial payment. Offline orders preserve the downloaded menu price and are allowed to sync if a product was deactivated after the menu snapshot. The precise policy for partial/repeated refunds remains an owner decision; current code caps cumulative refunds at the original payment amount. Stage 3 API behavior, role flows, replay/concurrency, and offline recovery are not yet fully verified.
+
 ## Deferred routes
 
-POS/orders, order payments, offline sync, cancellation, refunds, finished-product returns, expenses, shifts, financial reports, and backups are not implemented. There are no debt, debtor, repayment, mixed-payment, or partial-payment routes. Telegram has no endpoint or credentials setting; it is a future Notifications extension only.
+Finished-product inventory, operational expenses, shifts, financial reports, and backups are not implemented. Telegram has no endpoint or credentials setting; it is a future Notifications extension only.

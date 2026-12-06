@@ -1,6 +1,6 @@
 # Hotdogchi POS
 
-Hotdogchi is a web-based point-of-sale and cafe operations system. Stage 1 Foundation and Stage 2 catalog and ingredient-inventory workflows are complete. POS sales, payment processing, expenses/shifts, Telegram, and reporting are not implemented.
+Hotdogchi is a web-based point-of-sale and cafe operations system. Stage 1 Foundation and Stage 2 catalog and ingredient-inventory workflows are complete. Stage 3 POS, orders, payments, and offline sync have been started but are not yet verified or marked complete.
 
 ## Documentation
 
@@ -30,6 +30,8 @@ For local development with PostgreSQL available, run `npm install`, `npm run db:
 
 ## Current scope
 
-Implemented: authentication/RBAC/audit foundation, category and product management, recipe costing, ingredient balances, purchase receipts, opening stock, inventory counts, write-offs, usable-ingredient returns, and stock movement history.
+Implemented: authentication/RBAC/audit foundation, category and product management, recipe costing, ingredient balances, purchase receipts, opening stock, inventory counts, write-offs, usable-ingredient returns, stock movement history, and initial POS/order/offline-sync workflows.
 
-Not implemented: POS/orders/payments, offline synchronization, finished-product inventory, returns/refunds/cancellations for orders, operational expenses, shifts, financial reports, employee management UI, and Notifications/Telegram.
+Stage 3 is in progress. Do not rely on POS/orders/payments or offline synchronization in production until the pending migration, authenticated browser flows, integration checks, and offline/replay checks are completed.
+
+Not implemented: operational expenses, shifts, financial reports, finished-product inventory, employee management UI, and Notifications/Telegram. The unresolved partial/repeated refund policy remains in [open questions](docs/OPEN_QUESTIONS.md).

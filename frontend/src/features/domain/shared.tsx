@@ -26,6 +26,20 @@ export function useDomainText() {
   return domainText[language];
 }
 
+export function localizedName(
+  item: { nameUz: string; nameRu: string },
+  language: 'uz' | 'ru',
+) {
+  return language === 'ru' ? item.nameRu : item.nameUz;
+}
+
+export function formatDateTime(value: string, language: 'uz' | 'ru') {
+  return new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'uz-UZ', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value));
+}
+
 export function usePagedData<T>(
   resource: string,
   endpoint: string,

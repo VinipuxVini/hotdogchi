@@ -8,6 +8,9 @@ export type Unit =
 export type ProductType = 'FOOD' | 'DRINK' | 'GOODS' | 'OTHER';
 
 export type PaymentMethod = 'CASH' | 'CARD';
+export type OrderStatus = 'OPEN' | 'CLOSED' | 'CANCELLED';
+export type OrderType = 'DINE_IN' | 'TAKEAWAY';
+export type OrderSource = 'ONLINE' | 'OFFLINE';
 
 export type MovementType =
   | 'INITIAL_STOCK'
@@ -125,4 +128,60 @@ export interface InventoryCount {
   countedAt: string;
   confirmedAt: string | null;
   items: InventoryCountItem[];
+}
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productNameUz: string;
+  productNameRu: string;
+  quantity: number;
+  unit: Unit;
+  saleUnitPrice: string;
+  lineTotal: string;
+  costUnitPrice?: string;
+  lineCost?: string;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: number;
+  clientId: string;
+  source: OrderSource;
+  type: OrderType;
+  tableNumber: string | null;
+  status: OrderStatus;
+  totalAmount: string;
+  createdAt: string;
+  createdBy: { id: string; name: string; email: string };
+  closedBy: { id: string; name: string; email: string } | null;
+  closedAt: string | null;
+  cancelledAt: string | null;
+  items: OrderItem[];
+  payment: {
+    id: string;
+    method: PaymentMethod;
+    amount: string;
+    paidAt: string;
+    actor: { id: string; name: string };
+  } | null;
+  cancellation: {
+    id: string;
+    reason: string;
+    cancelledAt: string;
+    actor: { id: string; name: string };
+  } | null;
+  refunds: Array<{
+    id: string;
+    method: PaymentMethod;
+    amount: string;
+    reason: string;
+    refundedAt: string;
+    actor: { id: string; name: string };
+  }>;
+  inventoryWarnings?: Array<{
+    ingredientId: string;
+    nameUz: string;
+    balanceAfter: string;
+  }>;
 }

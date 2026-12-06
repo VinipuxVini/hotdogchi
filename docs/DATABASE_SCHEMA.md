@@ -1,6 +1,6 @@
 # Database Schema
 
-This describes the Prisma schema currently implemented in `backend/prisma/schema.prisma`. Stage 2 is still under verification. POS, payment, expense, shift, financial-ledger, and Telegram models are future scope and are not present in the current schema.
+This describes the Prisma schema currently implemented in `backend/prisma/schema.prisma`. Stage 1 and Stage 2 are complete; the additive Stage 3 POS migration is applied to the Compose `public` schema, but its workflows have not yet passed end-to-end verification.
 
 ## Conventions and integrity
 
@@ -41,6 +41,18 @@ Product types are currently `FOOD`, `DRINK`, `GOODS`, and `OTHER`. Units are `PI
 
 Purchases and counts include associated actor and movements through their `StockOperation`. Inventory balances may become negative. A count confirmation rejects stale accounted balances and records only non-zero differences as stock movements.
 
+## POS and offline order models — Stage 3 in progress
+
+- `Order`: unique order number and client UUID, request hash, source (`ONLINE`/`OFFLINE`), type (`DINE_IN`/`TAKEAWAY`), optional table number, status (`OPEN`/`CLOSED`/`CANCELLED`), total, creator/closer, optional offline-menu snapshot, and timestamps.
+- `OrderItem`: product FK plus Uzbek/Russian name, quantity/unit, sale price/line total, and cost/line-cost snapshots. The product FK is retained, while the localized name/price/cost fields preserve the order-time record.
+- `Payment`: one-to-one order relation, actor, method, amount, paid-at timestamp, unique idempotency key, and request hash. The service requires full payment on close.
+- `OrderCancellation`: one-to-one order relation with actor, reason, and timestamp.
+- `OrderRefund`: actor, cash/card method, amount, reason, timestamp, unique idempotency key, and request hash. Current service caps cumulative refunds at the payment amount; owner policy for partial/repeated refunds remains unresolved.
+- `OfflineMenuSnapshot`: actor-owned immutable JSON menu/recipe/cost snapshot used to synchronize queued offline orders.
+- `StockOperation.orderId`: nullable unique link from sale-consumption operation to its order; sale stock and payment are written in the order-closing transaction.
+
+The Stage 3 migration adds these enums/tables/indexes/foreign keys and a nullable order link. It is additive, contains no data-reset statements, and is applied in the current Compose database. Validate production backups/deployment separately before any external production rollout.
+
 ## Costing behavior
 
 Purchase WAC for nonnegative prior balance:
@@ -49,10 +61,10 @@ Purchase WAC for nonnegative prior balance:
 
 When prior balance is negative, it is not included in the weighted formula. Keep the last valid unit cost while balance remains negative or reaches zero; when a receipt leaves a positive remainder, use the incoming receipt price for that remainder. An initial cost estimate is not stock and is replaced by the first actual opening-stock or purchase cost.
 
-Recipe-derived product cost updates when the recipe or ingredient cost changes. Without a recipe, `Product.costPrice` is manually set. Historical order-line cost snapshots do not exist yet; they are required in the future POS schema.
+Recipe-derived product cost updates when the recipe or ingredient cost changes. Without a recipe, `Product.costPrice` is manually set. Stage 3 order lines now include sale-time cost snapshots; their end-to-end integrity is not yet verified.
 
 ## Future schema, not implemented
 
-Stage 3+ will need order/order-line price and cost snapshots, unique client order IDs, one full cash/card payment per closed order, cancellation/return/refund records, and explicit financial corrections. Later finance stages need expenses, cash disbursements, shifts, reportable financial events, and backup metadata. These are not tables in the current Prisma schema. No debt, debtor, debt-repayment, mixed-payment, or partial-payment tables are planned.
+Later finance stages need expenses, cash disbursements, shifts, reportable financial events, and backup metadata. These are not tables in the current Prisma schema. No debt, debtor, debt-repayment, mixed-payment, or partial-payment tables are planned.
 
 Telegram settings, bot tokens, and notification delivery records are also absent. Future notification secrets must be environment-provided or stored in an approved secrets manager.

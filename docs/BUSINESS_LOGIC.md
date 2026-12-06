@@ -1,22 +1,25 @@
 # Business Logic
 
-Owner-approved requirements are authoritative. Stage 2 implements catalog and ingredient inventory only; POS and financial workflows below remain constraints for later stages.
+Owner-approved requirements are authoritative. Stage 1 and Stage 2 are complete. Stage 3 order/POS workflows are implemented in part and remain under verification; this document records both intended rules and current boundaries.
 
-## Payments and orders (future POS)
+## Payments and orders (Stage 3 in progress)
 
 - Orders are table or takeaway, with no discount or service charge.
 - Open orders may be edited; closed orders may not.
-- Close with exactly one full cash or card payment. Debt, debtor, repayment, partial payment, and mixed payment are excluded.
-- Deduct recipe ingredients only at close. For a closed offline order, deduct after idempotent server sync.
-- Preserve original product/price snapshots. Future offline sync uses cached prices and accepts an item even if subsequently deactivated.
+- Close with exactly one full cash or card payment. The service calculates the amount and recipe stock server-side in one transaction. Debt, debtor, repayment, partial payment, and mixed payment are excluded.
+- Deduct recipe ingredients only at close. For a closed offline order, deduct after idempotent server sync. Negative stock is permitted and returned as a warning.
+- Preserve product name, quantity, sale price, and cost snapshots. Offline orders use the last downloaded menu snapshot and accept products that were deactivated after download.
+- IndexedDB stores the last downloaded menu and pending orders across browser reloads; reconnect triggers synchronization. Duplicate sync uses the unique client UUID and does not create a second payment or stock operation.
+- The browser stores only the signed-in user's non-secret profile locally so the POS shell can reopen while offline; server authentication remains authoritative whenever the network is available.
+- The current POS and API implementation has not completed authenticated browser, offline/reconnect, price-change, deactivation, duplicate-request, or migration verification.
 
 ## Cancellation and refunds (future POS)
 
 - Cashier or admin cancellation of a closed order requires current-password reauthentication and a reason.
-- Preserve original order and audit history. Cancellation corrects sales metrics.
+- Preserve original order and audit history. Cancellation changes status; full finance/reporting corrections are deferred until the finance stage.
 - Record money refund as a separate cash/card operation with amount and source.
 - Do not automatically restore recipe ingredients. Accept usable returned stock only through a separate stock receipt.
-- Keep original COGS unless goods are separately received into tracked stock; detailed partial/multiple-return reporting remains a production verification item.
+- Keep original COGS unless goods are separately received into tracked stock. Current code caps cumulative refunds at the original payment amount. The owner has not decided the detailed policy for partial/repeated refunds; do not treat the current cap as a settled business rule.
 
 ## Product and recipe costing (Stage 2)
 
@@ -24,7 +27,7 @@ Owner-approved requirements are authoritative. Stage 2 implements catalog and in
 - A recipe cost is the sum of converted recipe quantities multiplied by each ingredient's current WAC.
 - Products without recipes use a manually entered cost. ADMIN may override a recipe-derived cost. Any subsequent recipe/ingredient-cost recalculation replaces the override.
 - A newly created ingredient can have an estimated unit cost without stock; actual opening stock or purchase establishes actual cost and replaces the estimate.
-- Future closed order lines snapshot unit and total COGS; later price, recipe, or ingredient changes must not rewrite history.
+- Closed order lines snapshot unit and total COGS; later price, recipe, or ingredient changes must not rewrite history. End-to-end snapshot verification remains pending.
 
 ## Units and inventory
 

@@ -15,14 +15,14 @@ export const translations = {
     navigation: 'Asosiy navigatsiya',
     dashboard: 'Bosh sahifa',
     workspace: 'Ish maydoni',
-    foundationStatus: 'Foundation faol',
-    stageOne: '1-bosqich · Foundation',
-    foundationTitle: 'Hotdogchi tayyorlanmoqda',
+    foundationStatus: 'Kassa ishga tayyor',
+    stageOne: '3-bosqich · Savdo',
+    foundationTitle: 'Savdo va ombor ishga tayyor',
     foundationDescription:
-      'Kirish, xavfsizlik va asosiy ilova tuzilmasi sozlangan. Savdo va ombor modullari keyingi bosqichlarda qo‘shiladi.',
-    noBusinessDataTitle: 'Hozircha operatsion ma’lumot yo‘q',
+      'Mahsulotlarni tanlang, buyurtmalarni boshqaring va ombor qoldiqlarini kuzating.',
+    noBusinessDataTitle: 'Savdo oynasini oching',
     noBusinessDataDescription:
-      'Foundation bosqichida sinov mahsulotlari yoki savdolar yaratilmaydi.',
+      'Kassir buyurtmani stol uchun yoki olib ketishga rasmiylashtirib, naqd yoki karta orqali to‘liq to‘lovni qabul qiladi.',
   },
   ru: {
     loginTitle: 'Вход в систему',
@@ -40,13 +40,13 @@ export const translations = {
     navigation: 'Основная навигация',
     dashboard: 'Главная',
     workspace: 'Рабочее пространство',
-    foundationStatus: 'Foundation активен',
-    stageOne: 'Этап 1 · Foundation',
-    foundationTitle: 'Hotdogchi готовится к запуску',
+    foundationStatus: 'Касса готова к работе',
+    stageOne: 'Этап 3 · Продажи',
+    foundationTitle: 'Продажи и склад готовы',
     foundationDescription:
-      'Настроены вход, безопасность и базовая структура приложения. Продажи и склад будут добавлены на следующих этапах.',
-    noBusinessDataTitle: 'Операционных данных пока нет',
+      'Выбирайте товары, управляйте заказами и контролируйте складские остатки.',
+    noBusinessDataTitle: 'Откройте экран кассы',
     noBusinessDataDescription:
-      'На этапе Foundation тестовые товары и продажи не создаются.',
+      'Оформляйте заказы за столом или навынос и принимайте полную оплату наличными или картой.',
   },
 } as const;

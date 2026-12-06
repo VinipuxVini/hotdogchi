@@ -63,6 +63,22 @@ enum InventoryCountStatus {
   CONFIRMED
 }
 
+enum OrderStatus {
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum OrderType {
+  DINE_IN
+  TAKEAWAY
+}
+
+enum OrderSource {
+  ONLINE
+  OFFLINE
+}
+
 model Role {
   id        String   @id @default(uuid()) @db.Uuid
   name      RoleName @unique
@@ -73,21 +89,27 @@ model Role {
 }
 
 model User {
-  id                       String           @id @default(uuid()) @db.Uuid
-  roleId                   String           @map("role_id") @db.Uuid
-  role                     Role             @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  name                     String           @db.VarChar(100)
-  email                    String           @unique @db.VarChar(254)
-  passwordHash             String           @map("password_hash") @db.VarChar(255)
-  active                   Boolean          @default(true)
-  lastLoginAt              DateTime?        @map("last_login_at") @db.Timestamptz(3)
+  id                       String                @id @default(uuid()) @db.Uuid
+  roleId                   String                @map("role_id") @db.Uuid
+  role                     Role                  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  name                     String                @db.VarChar(100)
+  email                    String                @unique @db.VarChar(254)
+  passwordHash             String                @map("password_hash") @db.VarChar(255)
+  active                   Boolean               @default(true)
+  lastLoginAt              DateTime?             @map("last_login_at") @db.Timestamptz(3)
   sessions                 AuthSession[]
   auditLogs                AuditLog[]
-  stockOperations          StockOperation[] @relation("StockOperationActor")
-  createdInventoryCounts   InventoryCount[] @relation("InventoryCountCreator")
-  confirmedInventoryCounts InventoryCount[] @relation("InventoryCountConfirmer")
-  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  stockOperations          StockOperation[]      @relation("StockOperationActor")
+  createdInventoryCounts   InventoryCount[]      @relation("InventoryCountCreator")
+  confirmedInventoryCounts InventoryCount[]      @relation("InventoryCountConfirmer")
+  createdOrders            Order[]               @relation("OrderCreator")
+  closedOrders             Order[]               @relation("OrderCloser")
+  payments                 Payment[]             @relation("PaymentActor")
+  cancellations            OrderCancellation[]   @relation("CancellationActor")
+  refunds                  OrderRefund[]         @relation("RefundActor")
+  offlineMenuSnapshots     OfflineMenuSnapshot[]
+  createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([roleId, active])
   @@map("users")
@@ -155,6 +177,7 @@ model Product {
   unit       MeasurementUnit
   active     Boolean         @default(true)
   recipe     Recipe?
+  orderItems OrderItem[]
   createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -227,6 +250,8 @@ model StockOperation {
   writeOff       StockWriteOff?
   returnReceipt  ReturnStockReceipt?
   inventoryCount InventoryCount?
+  order          Order?              @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orderId        String?             @unique @map("order_id") @db.Uuid
   movements      StockMovement[]
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
 
@@ -349,4 +374,119 @@ model InventoryCountItem {
   @@unique([inventoryCountId, ingredientId])
   @@index([ingredientId])
   @@map("inventory_count_items")
+}
+
+model Order {
+  id                String               @id @default(uuid()) @db.Uuid
+  orderNumber       Int                  @unique @default(autoincrement()) @map("order_number")
+  clientId          String               @unique @map("client_id") @db.Uuid
+  clientRequestHash String               @map("client_request_hash") @db.Char(64)
+  source            OrderSource          @default(ONLINE)
+  type              OrderType
+  tableNumber       String?              @map("table_number") @db.VarChar(24)
+  status            OrderStatus          @default(OPEN)
+  totalAmount       Decimal              @default(0) @map("total_amount") @db.Decimal(14, 2)
+  createdById       String               @map("created_by_id") @db.Uuid
+  createdBy         User                 @relation("OrderCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  closedById        String?              @map("closed_by_id") @db.Uuid
+  closedBy          User?                @relation("OrderCloser", fields: [closedById], references: [id], onDelete: Restrict)
+  offlineSnapshotId String?              @map("offline_snapshot_id") @db.Uuid
+  offlineSnapshot   OfflineMenuSnapshot? @relation(fields: [offlineSnapshotId], references: [id], onDelete: Restrict)
+  items             OrderItem[]
+  payment           Payment?
+  cancellation      OrderCancellation?
+  refunds           OrderRefund[]
+  stockOperation    StockOperation?
+  closedAt          DateTime?            @map("closed_at") @db.Timestamptz(3)
+  cancelledAt       DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([type, createdAt])
+  @@index([createdById, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String          @id @default(uuid()) @db.Uuid
+  orderId       String          @map("order_id") @db.Uuid
+  order         Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  productId     String          @map("product_id") @db.Uuid
+  product       Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productNameUz String          @map("product_name_uz") @db.VarChar(160)
+  productNameRu String          @map("product_name_ru") @db.VarChar(160)
+  quantity      Int             @db.Integer
+  unit          MeasurementUnit
+  saleUnitPrice Decimal         @map("sale_unit_price") @db.Decimal(12, 2)
+  lineTotal     Decimal         @map("line_total") @db.Decimal(14, 2)
+  costUnitPrice Decimal         @map("cost_unit_price") @db.Decimal(14, 4)
+  lineCost      Decimal         @map("line_cost") @db.Decimal(14, 4)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([orderId, productId])
+  @@index([productId, createdAt])
+  @@map("order_items")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  orderId        String        @unique @map("order_id") @db.Uuid
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actorId        String        @map("actor_id") @db.Uuid
+  actor          User          @relation("PaymentActor", fields: [actorId], references: [id], onDelete: Restrict)
+  method         PaymentMethod
+  amount         Decimal       @db.Decimal(14, 2)
+  paidAt         DateTime      @map("paid_at") @db.Timestamptz(3)
+  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(100)
+  requestHash    String        @map("request_hash") @db.Char(64)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([paidAt, method])
+  @@index([actorId, paidAt])
+  @@map("payments")
+}
+
+model OrderCancellation {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @unique @map("order_id") @db.Uuid
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actorId     String   @map("actor_id") @db.Uuid
+  actor       User     @relation("CancellationActor", fields: [actorId], references: [id], onDelete: Restrict)
+  reason      String   @db.VarChar(1000)
+  cancelledAt DateTime @map("cancelled_at") @db.Timestamptz(3)
+
+  @@index([actorId, cancelledAt])
+  @@map("order_cancellations")
+}
+
+model OrderRefund {
+  id             String        @id @default(uuid()) @db.Uuid
+  orderId        String        @map("order_id") @db.Uuid
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actorId        String        @map("actor_id") @db.Uuid
+  actor          User          @relation("RefundActor", fields: [actorId], references: [id], onDelete: Restrict)
+  method         PaymentMethod
+  amount         Decimal       @db.Decimal(14, 2)
+  reason         String        @db.VarChar(1000)
+  refundedAt     DateTime      @map("refunded_at") @db.Timestamptz(3)
+  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(100)
+  requestHash    String        @map("request_hash") @db.Char(64)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([orderId, refundedAt])
+  @@index([actorId, refundedAt])
+  @@map("order_refunds")
+}
+
+model OfflineMenuSnapshot {
+  id           String   @id @default(uuid()) @db.Uuid
+  actorId      String   @map("actor_id") @db.Uuid
+  actor        User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  snapshotData Json     @map("snapshot_data")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  orders       Order[]
+
+  @@index([actorId, createdAt])
+  @@map("offline_menu_snapshots")
 }

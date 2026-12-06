@@ -9,6 +9,7 @@ import { HttpExceptionFilter } from './shared/http-exception.filter.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { InventoryModule } from './inventory/inventory.module.js';
+import { OrdersModule } from './orders/orders.module.js';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { InventoryModule } from './inventory/inventory.module.js';
     AuthModule,
     CatalogModule,
     InventoryModule,
+    OrdersModule,
     HealthModule,
   ],
   providers: [

@@ -28,10 +28,16 @@
 
 ## Stage 3 — POS, payments, cancellation, returns, offline sync
 
-- [ ] POS menu/cart and editable open orders.
-- [ ] Exactly one full cash or card payment on close; deduct recipe stock only at close.
-- [ ] Cancellation reauthentication/reason, separate refund operation, and separate usable-stock receipt.
-- [ ] IndexedDB offline menu/order/tender persistence, automatic idempotent sync, cached-price and deactivated-product acceptance.
+- [x] Initial POS screen/menu/cart, order history, and order/payment/cancellation/refund APIs implemented.
+- [x] Server-side full cash/card close with atomic recipe stock consumption and order-time line snapshots implemented.
+- [x] Password-confirmed cancellation, separate refund operation, and idempotent offline sync code implemented.
+- [x] IndexedDB menu/pending-order persistence and service-worker app-shell caching implemented.
+- [x] Apply and verify the additive Stage 3 migration on the Compose DB without resetting data.
+- [ ] Add/run focused integration tests for payment, stock consumption, cancellation, refund, RBAC, idempotency, and concurrent requests.
+- [ ] Verify authorized ADMIN/CASHIER browser scenarios and offline reload/reconnect, price-change, deactivation, and replay behavior.
+- [ ] Complete review of partial/repeated refund behavior with the owner before final reporting.
+
+Stage 3 remains in progress; implementation presence does not indicate completion. Do not start Stage 4 until the verification checklist passes and the owner questions are resolved or explicitly deferred.
 
 ## Stage 4 — Expenses, shifts, and financial reports
 

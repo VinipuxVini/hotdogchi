@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../lib/api';
 import type {
@@ -16,6 +16,7 @@ import {
   DomainInput,
   DomainSelect,
   FormNotice,
+  localizedName,
   PageFrame,
   SearchPager,
   SelectOptions,
@@ -54,6 +55,7 @@ function useIngredientOptions() {
 
 export function CategoriesPage() {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const queryClient = useQueryClient();
   const categoryOptions = useCategoriesOptions();
   const list = usePagedData<Category>('categories', '/categories');
@@ -129,7 +131,7 @@ export function CategoriesPage() {
                 .filter((category) => category.id !== selected?.id)
                 .map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.nameUz} / {category.nameRu}
+                    {localizedName(category, language)}
                   </option>
                 ))}
             </select>
@@ -255,6 +257,7 @@ const emptyProductForm: ProductForm = {
 
 export function ProductsPage() {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const role = useAuthStore((state) => state.user?.role);
   const queryClient = useQueryClient();
   const categoryOptions = useCategoriesOptions();
@@ -267,7 +270,13 @@ export function ProductsPage() {
   const [selected, setSelected] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyProductForm);
   const [image, setImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [success, setSuccess] = useState('');
+  useEffect(() => {
+    if (imagePreview?.startsWith('blob:')) {
+      return () => URL.revokeObjectURL(imagePreview);
+    }
+  }, [imagePreview]);
   const save = useMutation({
     mutationFn: async () => {
       const body = {
@@ -318,6 +327,7 @@ export function ProductsPage() {
       setSelected(null);
       setForm(emptyProductForm);
       setImage(null);
+      setImagePreview(null);
     },
   });
   const deactivate = useMutation({
@@ -329,6 +339,7 @@ export function ProductsPage() {
   function choose(product: Product) {
     setSelected(product);
     setImage(null);
+    setImagePreview(product.imageUrl ?? null);
     setSuccess('');
     setForm({
       categoryId: product.categoryId,
@@ -360,7 +371,7 @@ export function ProductsPage() {
             required
             options={(categoryOptions.data?.data ?? []).map((category) => ({
               value: category.id,
-              label: `${category.nameUz} / ${category.nameRu}`,
+              label: localizedName(category, language),
             }))}
           />
           <DomainInput label={t.nameUz} value={form.nameUz} onChange={(value) => setForm({ ...form, nameUz: value })} required />
@@ -394,13 +405,26 @@ export function ProductsPage() {
             required
             options={units.map((unit) => ({ value: unit, label: t[unitNames[unit]] }))}
           />
-          <DomainField label={t.image}>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => setImage(event.target.files?.[0] ?? null)}
-            />
-          </DomainField>
+          <div className="product-image-field">
+            {imagePreview ? (
+              <img src={imagePreview} alt="" className="product-image-preview" />
+            ) : (
+              <div className="product-image-preview product-image-placeholder">H</div>
+            )}
+            <DomainField label={t.image}>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  setImage(file);
+                  setImagePreview(
+                    file ? URL.createObjectURL(file) : selected?.imageUrl ?? null,
+                  );
+                }}
+              />
+            </DomainField>
+          </div>
           <DomainField label={t.active}>
             <input
               type="checkbox"
@@ -423,6 +447,8 @@ export function ProductsPage() {
               onClick={() => {
                 setSelected(null);
                 setForm(emptyProductForm);
+                setImage(null);
+                setImagePreview(null);
               }}
             >
               {t.cancel}
@@ -441,7 +467,7 @@ export function ProductsPage() {
               { value: '', label: t.allCategories },
               ...(categoryOptions.data?.data ?? []).map((category) => ({
                 value: category.id,
-                label: category.nameUz,
+                label: localizedName(category, language),
               })),
             ]}
           />
@@ -466,11 +492,11 @@ export function ProductsPage() {
               render: (row) => (
                 <div className="product-cell">
                   {row.imageUrl && <img src={row.imageUrl} alt="" />}
-                  <span>{row.nameUz} / {row.nameRu}</span>
+                  <span>{localizedName(row, language)}</span>
                 </div>
               ),
             },
-            { key: 'category', label: t.category, value: (row) => row.category.nameUz, render: (row) => row.category.nameUz },
+            { key: 'category', label: t.category, value: (row) => localizedName(row.category, language), render: (row) => localizedName(row.category, language) },
             { key: 'salePrice', label: t.salePrice, value: (row) => Number(row.salePrice), render: (row) => row.salePrice },
             { key: 'costPrice', label: t.costPrice, value: (row) => Number(row.costPrice), render: (row) => row.costPrice },
             { key: 'unit', label: t.unit, value: (row) => row.unit, render: (row) => t[unitNames[row.unit]] },
@@ -519,6 +545,7 @@ interface IngredientForm {
 
 export function IngredientsPage() {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const queryClient = useQueryClient();
   const list = usePagedData<Ingredient>('ingredients', '/ingredients');
   const [editing, setEditing] = useState<Ingredient | null>(null);
@@ -570,7 +597,7 @@ export function IngredientsPage() {
 
   const columns = useMemo(
     () => [
-      { key: 'nameUz', label: t.ingredients, value: (row: Ingredient) => row.nameUz, render: (row: Ingredient) => `${row.nameUz} / ${row.nameRu}` },
+      { key: 'nameUz', label: t.ingredients, value: (row: Ingredient) => localizedName(row, language), render: (row: Ingredient) => localizedName(row, language) },
       { key: 'quantity', label: t.stock, value: (row: Ingredient) => Number(row.quantityOnHand), render: (row: Ingredient) => `${row.quantityOnHand} ${t[unitNames[row.unit]]}` },
       { key: 'cost', label: t.averageCost, value: (row: Ingredient) => Number(row.weightedAverageCost ?? 0), render: (row: Ingredient) => row.weightedAverageCost ?? '—' },
       { key: 'minimum', label: t.minimumStock, value: (row: Ingredient) => Number(row.minimumStock), render: (row: Ingredient) => `${row.minimumStock} ${t[unitNames[row.unit]]}` },
@@ -615,7 +642,7 @@ export function IngredientsPage() {
         ),
       },
     ],
-    [deactivate, t],
+    [deactivate, language, t],
   );
 
   return (
@@ -701,6 +728,7 @@ interface RecipeDraftItem {
 
 export function RecipesPage() {
   const t = useDomainText();
+  const language = useAuthStore((state) => state.language);
   const role = useAuthStore((state) => state.user?.role);
   const queryClient = useQueryClient();
   const products = useQuery({
@@ -783,7 +811,7 @@ export function RecipesPage() {
             onChange={chooseProduct}
             options={(products.data?.data ?? []).map((product) => ({
               value: product.id,
-              label: `${product.nameUz} / ${product.nameRu}`,
+              label: localizedName(product, language),
             }))}
           />
         </div>
@@ -852,7 +880,7 @@ export function RecipesPage() {
                   .filter((ingredient) => !items.some((item) => item.ingredientId === ingredient.id))
                   .map((ingredient) => ({
                     value: ingredient.id,
-                    label: `${ingredient.nameUz} (${ingredient.weightedAverageCost ?? '—'} ${t[unitNames[ingredient.unit]]})`,
+                    label: `${localizedName(ingredient, language)} (${ingredient.weightedAverageCost ?? '—'} ${t[unitNames[ingredient.unit]]})`,
                   }))}
               />
               <DomainInput label={t.quantity} value={newQuantity} onChange={setNewQuantity} type="number" step="0.000001" min="0.000001" />

@@ -5,6 +5,12 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/service-worker.js').catch((error: unknown) => {
+    console.error('Hotdogchi offline app shell could not be registered', error);
+  });
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

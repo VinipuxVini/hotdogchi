@@ -2,6 +2,8 @@
 
 No unresolved owner decision blocks Stage 2 implementation. The owner has already resolved negative-stock costing, opening valuation, inventory-count valuation, purchase reporting, historical COGS, offline prices/payment, and eligible-stock returns; these must not be re-asked.
 
+Stage 3 implementation is in progress and remains under verification. The existing owner decisions below remain open; do not infer answers from current provisional code behavior or mark Stage 3 complete until verification and owner review are complete.
+
 ## Validate before production or the dependent stage
 
 1. **Finished-product returns:** the current stock receipt handles tracked ingredients only. Decide whether finished products require their own balance model before implementing finished-product return-to-stock.
