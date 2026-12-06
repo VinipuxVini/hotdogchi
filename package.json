@@ -1,0 +1,24 @@
+{
+  "name": "hotdogchi",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run start:dev --workspace @hotdogchi/backend",
+    "dev:frontend": "npm run dev --workspace @hotdogchi/frontend",
+    "build": "npm run build --workspace @hotdogchi/backend && npm run build --workspace @hotdogchi/frontend",
+    "lint": "npm run lint --workspace @hotdogchi/backend && npm run lint --workspace @hotdogchi/frontend",
+    "db:generate": "npm run prisma:generate --workspace @hotdogchi/backend",
+    "db:migrate": "npm run prisma:migrate --workspace @hotdogchi/backend",
+    "db:seed": "npm run prisma:seed --workspace @hotdogchi/backend",
+    "test": "npm run test --workspace @hotdogchi/backend"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "@prisma/client@6.12.0": true,
+    "@prisma/engines@6.12.0": true,
+    "prisma@6.12.0": true
+  }
+}

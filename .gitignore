@@ -9,6 +9,19 @@ Desktop.ini
 *.swp
 *.swo
 
+# JavaScript dependencies and generated output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+coverage/
+**/coverage/
+uploads/
+**/uploads/
+*.tsbuildinfo
+frontend/.vite/
+backend/prisma/*.db
+
 # Environment and local configuration
 .env
 .env.*

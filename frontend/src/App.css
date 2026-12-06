@@ -1,0 +1,757 @@
+.login-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(255 191 105 / 25%), transparent 30rem),
+    radial-gradient(circle at 85% 80%, rgb(255 111 97 / 16%), transparent 28rem),
+    var(--page-bg);
+}
+
+.login-card {
+  width: min(100%, 27rem);
+  padding: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 1.5rem 5rem rgb(35 31 32 / 10%);
+}
+
+.brand-mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: 0.9rem;
+  color: #fff;
+  background: var(--accent);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.brand-mark.small {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.65rem;
+  font-size: 1.05rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.login-card > .eyebrow {
+  margin-top: 1.5rem;
+  color: var(--accent);
+}
+
+.login-card h1,
+.topbar h1 {
+  margin: 0;
+  font-size: 1.8rem;
+  letter-spacing: -0.04em;
+}
+
+.muted {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.login-form {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.75rem;
+}
+
+.login-form label {
+  margin-top: 0.35rem;
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+
+.login-form input,
+.preferences select,
+.topbar-actions select {
+  min-height: 2.85rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.login-form input:focus,
+.preferences select:focus,
+.topbar-actions select:focus {
+  outline: 3px solid rgb(231 94 52 / 20%);
+  border-color: var(--accent);
+}
+
+.primary-button {
+  min-height: 2.9rem;
+  margin-top: 0.75rem;
+  border: 0;
+  border-radius: 0.65rem;
+  color: white;
+  background: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.form-error {
+  margin: 0.25rem 0 0;
+  color: #b42318;
+  font-size: 0.87rem;
+}
+
+.preferences {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.preferences select,
+.topbar-actions select {
+  min-height: 2.35rem;
+}
+
+.text-button,
+.icon-button {
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.text-button:hover,
+.icon-button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.text-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  background: var(--page-bg);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 1.25rem;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.25rem 0 2.5rem;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 0.3rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 0.8rem;
+  border-radius: 0.65rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.nav-link.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: auto;
+  padding: 0.75rem 0.5rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #16a36a;
+}
+
+.main-panel {
+  width: min(100%, 90rem);
+  margin: 0 auto;
+  padding: 2rem clamp(1.25rem, 4vw, 4rem);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  font-size: 1.5rem;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: 0.35rem;
+}
+
+.avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 750;
+}
+
+.user-identity {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.78rem;
+}
+
+.user-identity small {
+  color: var(--muted);
+}
+
+.welcome-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-top: 2rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: 1rem;
+  color: #fff;
+  background: linear-gradient(120deg, #292524, #51403a 70%, #7a422e);
+}
+
+.welcome-panel .eyebrow {
+  color: #ffc098;
+}
+
+.welcome-copy {
+  max-width: 40rem;
+}
+
+.welcome-copy h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  letter-spacing: -0.045em;
+}
+
+.welcome-copy p:last-child {
+  max-width: 36rem;
+  margin-bottom: 0;
+  color: rgb(255 255 255 / 76%);
+  line-height: 1.65;
+}
+
+.welcome-badge {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.info-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--surface);
+}
+
+.info-icon {
+  display: grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.7rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 800;
+}
+
+.info-card h3 {
+  margin: 0.1rem 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.info-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.loading-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  color: var(--muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.domain-page {
+  display: grid;
+  gap: 1.15rem;
+  padding-top: 1.5rem;
+}
+
+.domain-heading h1,
+.domain-card h2 {
+  margin: 0;
+}
+
+.domain-heading h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.domain-heading .muted {
+  margin: 0.45rem 0 0;
+}
+
+.domain-card {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+}
+
+.domain-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.domain-form h2,
+.domain-card h2 {
+  font-size: 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.domain-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.domain-field input,
+.domain-field select,
+.list-controls > input,
+.recipe-line input,
+.recipe-line select,
+.count-input input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+}
+
+.domain-field input:focus,
+.domain-field select:focus,
+.list-controls > input:focus,
+.recipe-line input:focus,
+.recipe-line select:focus,
+.count-input input:focus {
+  outline: 3px solid rgb(231 94 52 / 18%);
+  border-color: var(--accent);
+}
+
+.form-actions,
+.row-actions,
+.filter-row,
+.pager,
+.list-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.form-actions {
+  flex-wrap: wrap;
+}
+
+.form-actions .primary-button {
+  min-width: 8rem;
+  margin-top: 0;
+  padding: 0 1rem;
+}
+
+.secondary-button {
+  min-height: 2.35rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.list-controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+.list-controls > input {
+  max-width: 20rem;
+}
+
+.pager {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.domain-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.82rem;
+}
+
+.domain-table th,
+.domain-table td {
+  min-width: 6rem;
+  padding: 0.75rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.domain-table th {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sort-button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sort-button:hover {
+  color: var(--accent);
+}
+
+.domain-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.empty-row {
+  padding: 2rem !important;
+  color: var(--muted);
+  text-align: center;
+}
+
+.row-actions {
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+
+.danger-button {
+  color: #b42318;
+}
+
+.form-success {
+  margin: 0;
+  color: #16794c;
+  font-size: 0.85rem;
+}
+
+.warning-badge {
+  display: inline-block;
+  padding: 0.25rem 0.45rem;
+  border-radius: 999px;
+  color: #8a4b08;
+  background: #fff0c2;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.product-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 12rem;
+}
+
+.product-cell img {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  background: var(--hover);
+}
+
+.role-hint {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.recipe-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 0.65rem;
+  background: var(--hover);
+}
+
+.recipe-line,
+.recipe-add-row,
+.recipe-override,
+.count-input {
+  display: flex;
+  align-items: end;
+  gap: 0.6rem;
+}
+
+.recipe-line {
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.recipe-line > span {
+  flex: 1;
+}
+
+.recipe-line input,
+.recipe-line select {
+  max-width: 9rem;
+}
+
+.recipe-add-row,
+.recipe-override {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.recipe-add-row .domain-field,
+.recipe-override .domain-field {
+  flex: 1 1 10rem;
+}
+
+.count-detail {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+}
+
+.count-detail h2 {
+  margin: 0;
+}
+
+.count-input input {
+  max-width: 9rem;
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    padding: 0.9rem 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-brand {
+    margin: 0 0 0.75rem;
+  }
+
+  .sidebar nav {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.25rem;
+  }
+
+  .nav-link {
+    flex: 0 0 auto;
+    padding: 0.6rem;
+    white-space: nowrap;
+  }
+
+  .sidebar-footer {
+    display: none;
+  }
+
+  .main-panel {
+    padding: 1.25rem 1rem;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .user-identity {
+    display: none;
+  }
+
+  .welcome-panel {
+    padding: 1.5rem;
+  }
+
+  .welcome-badge {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .login-card {
+    padding: 1.5rem;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .domain-table th,
+  .domain-table td {
+    padding: 0.6rem 0.45rem;
+  }
+
+  .recipe-line {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .recipe-line > span {
+    flex-basis: 100%;
+  }
+}

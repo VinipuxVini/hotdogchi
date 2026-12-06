@@ -1,0 +1,352 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  ADMIN
+  CASHIER
+}
+
+enum MeasurementUnit {
+  PIECE
+  GRAM
+  KILOGRAM
+  MILLILITER
+  LITER
+}
+
+enum ProductType {
+  FOOD
+  DRINK
+  GOODS
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+enum StockOperationType {
+  INITIAL_STOCK
+  PURCHASE
+  INVENTORY_COUNT
+  WRITE_OFF
+  RETURN_TO_STOCK
+  SALE_CONSUMPTION
+}
+
+enum StockMovementType {
+  INITIAL_STOCK
+  PURCHASE
+  SALE_CONSUMPTION
+  WRITE_OFF
+  INVENTORY_SURPLUS
+  INVENTORY_SHORTAGE
+  RETURN_TO_STOCK
+}
+
+enum WriteOffReason {
+  SPOILAGE
+  EXPIRATION
+  LOSS
+  OTHER
+}
+
+enum InventoryCountStatus {
+  DRAFT
+  CONFIRMED
+}
+
+model Role {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      RoleName @unique
+  users     User[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("roles")
+}
+
+model User {
+  id                       String           @id @default(uuid()) @db.Uuid
+  roleId                   String           @map("role_id") @db.Uuid
+  role                     Role             @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  name                     String           @db.VarChar(100)
+  email                    String           @unique @db.VarChar(254)
+  passwordHash             String           @map("password_hash") @db.VarChar(255)
+  active                   Boolean          @default(true)
+  lastLoginAt              DateTime?        @map("last_login_at") @db.Timestamptz(3)
+  sessions                 AuthSession[]
+  auditLogs                AuditLog[]
+  stockOperations          StockOperation[] @relation("StockOperationActor")
+  createdInventoryCounts   InventoryCount[] @relation("InventoryCountCreator")
+  confirmedInventoryCounts InventoryCount[] @relation("InventoryCountConfirmer")
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([roleId, active])
+  @@map("users")
+}
+
+model AuthSession {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String   @db.VarChar(100)
+  entityType String   @map("entity_type") @db.VarChar(100)
+  entityId   String   @map("entity_id") @db.VarChar(100)
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+  reason     String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@map("audit_logs")
+}
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  parentId  String?    @map("parent_id") @db.Uuid
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
+  nameUz    String     @map("name_uz") @db.VarChar(120)
+  nameRu    String     @map("name_ru") @db.VarChar(120)
+  imageUrl  String?    @map("image_url") @db.VarChar(500)
+  sortOrder Int        @default(0) @map("sort_order")
+  active    Boolean    @default(true)
+  products  Product[]
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([parentId, sortOrder])
+  @@index([active, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id         String          @id @default(uuid()) @db.Uuid
+  categoryId String          @map("category_id") @db.Uuid
+  category   Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  nameUz     String          @map("name_uz") @db.VarChar(160)
+  nameRu     String          @map("name_ru") @db.VarChar(160)
+  imageUrl   String?         @map("image_url") @db.VarChar(500)
+  salePrice  Decimal         @map("sale_price") @db.Decimal(12, 2)
+  costPrice  Decimal         @map("cost_price") @db.Decimal(14, 4)
+  type       ProductType
+  unit       MeasurementUnit
+  active     Boolean         @default(true)
+  recipe     Recipe?
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([categoryId, active])
+  @@index([active, nameUz])
+  @@map("products")
+}
+
+model Ingredient {
+  id                   String               @id @default(uuid()) @db.Uuid
+  nameUz               String               @map("name_uz") @db.VarChar(160)
+  nameRu               String               @map("name_ru") @db.VarChar(160)
+  unit                 MeasurementUnit
+  quantityOnHand       Decimal              @default(0) @map("quantity_on_hand") @db.Decimal(16, 6)
+  weightedAverageCost  Decimal?             @map("weighted_average_cost") @db.Decimal(16, 6)
+  lastKnownUnitCost    Decimal?             @map("last_known_unit_cost") @db.Decimal(16, 6)
+  costEstimated        Boolean              @default(false) @map("cost_estimated")
+  minimumStock         Decimal              @default(0) @map("minimum_stock") @db.Decimal(16, 6)
+  openingStockRecorded Boolean              @default(false) @map("opening_stock_recorded")
+  active               Boolean              @default(true)
+  recipeItems          RecipeItem[]
+  purchaseItems        PurchaseItem[]
+  stockMovements       StockMovement[]
+  writeOffs            StockWriteOff[]
+  returnReceipts       ReturnStockReceipt[]
+  inventoryCountItems  InventoryCountItem[]
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([active, nameUz])
+  @@index([quantityOnHand, minimumStock])
+  @@map("ingredients")
+}
+
+model Recipe {
+  id        String       @id @default(uuid()) @db.Uuid
+  productId String       @unique @map("product_id") @db.Uuid
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  items     RecipeItem[]
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("recipes")
+}
+
+model RecipeItem {
+  id           String          @id @default(uuid()) @db.Uuid
+  recipeId     String          @map("recipe_id") @db.Uuid
+  recipe       Recipe          @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredientId String          @map("ingredient_id") @db.Uuid
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  quantity     Decimal         @db.Decimal(16, 6)
+  unit         MeasurementUnit
+
+  @@unique([recipeId, ingredientId])
+  @@index([ingredientId])
+  @@map("recipe_items")
+}
+
+model StockOperation {
+  id             String              @id @default(uuid()) @db.Uuid
+  type           StockOperationType
+  actorId        String              @map("actor_id") @db.Uuid
+  actor          User                @relation("StockOperationActor", fields: [actorId], references: [id], onDelete: Restrict)
+  occurredAt     DateTime            @map("occurred_at") @db.Timestamptz(3)
+  comment        String?             @db.Text
+  idempotencyKey String              @unique @map("idempotency_key") @db.VarChar(100)
+  requestHash    String              @default("") @map("request_hash") @db.Char(64)
+  purchase       Purchase?
+  writeOff       StockWriteOff?
+  returnReceipt  ReturnStockReceipt?
+  inventoryCount InventoryCount?
+  movements      StockMovement[]
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([type, occurredAt])
+  @@index([actorId, occurredAt])
+  @@map("stock_operations")
+}
+
+model StockMovement {
+  id            String            @id @default(uuid()) @db.Uuid
+  operationId   String            @map("operation_id") @db.Uuid
+  operation     StockOperation    @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  ingredientId  String            @map("ingredient_id") @db.Uuid
+  ingredient    Ingredient        @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  type          StockMovementType
+  unit          MeasurementUnit
+  quantityDelta Decimal           @map("quantity_delta") @db.Decimal(16, 6)
+  balanceBefore Decimal           @map("balance_before") @db.Decimal(16, 6)
+  balanceAfter  Decimal           @map("balance_after") @db.Decimal(16, 6)
+  unitCost      Decimal           @map("unit_cost") @db.Decimal(16, 6)
+  totalCost     Decimal           @map("total_cost") @db.Decimal(16, 4)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([operationId, ingredientId])
+  @@index([ingredientId, createdAt])
+  @@index([type, createdAt])
+  @@map("stock_movements")
+}
+
+model Purchase {
+  id            String         @id @default(uuid()) @db.Uuid
+  operationId   String         @unique @map("operation_id") @db.Uuid
+  operation     StockOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  paymentMethod PaymentMethod  @map("payment_method")
+  totalAmount   Decimal        @map("total_amount") @db.Decimal(14, 2)
+  purchasedAt   DateTime       @map("purchased_at") @db.Timestamptz(3)
+  items         PurchaseItem[]
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([purchasedAt, paymentMethod])
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id           String          @id @default(uuid()) @db.Uuid
+  purchaseId   String          @map("purchase_id") @db.Uuid
+  purchase     Purchase        @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  ingredientId String          @map("ingredient_id") @db.Uuid
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  quantity     Decimal         @db.Decimal(16, 6)
+  unit         MeasurementUnit
+  unitPrice    Decimal         @map("unit_price") @db.Decimal(16, 6)
+  totalAmount  Decimal         @map("total_amount") @db.Decimal(14, 2)
+
+  @@unique([purchaseId, ingredientId])
+  @@index([ingredientId])
+  @@map("purchase_items")
+}
+
+model StockWriteOff {
+  id           String          @id @default(uuid()) @db.Uuid
+  operationId  String          @unique @map("operation_id") @db.Uuid
+  operation    StockOperation  @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  ingredientId String          @map("ingredient_id") @db.Uuid
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  quantity     Decimal         @db.Decimal(16, 6)
+  unit         MeasurementUnit
+  reason       WriteOffReason
+  performedAt  DateTime        @map("performed_at") @db.Timestamptz(3)
+
+  @@index([ingredientId, performedAt])
+  @@map("stock_write_offs")
+}
+
+model ReturnStockReceipt {
+  id           String          @id @default(uuid()) @db.Uuid
+  operationId  String          @unique @map("operation_id") @db.Uuid
+  operation    StockOperation  @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  ingredientId String          @map("ingredient_id") @db.Uuid
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  quantity     Decimal         @db.Decimal(16, 6)
+  unit         MeasurementUnit
+  reason       String          @db.VarChar(240)
+  receivedAt   DateTime        @map("received_at") @db.Timestamptz(3)
+
+  @@index([ingredientId, receivedAt])
+  @@map("return_stock_receipts")
+}
+
+model InventoryCount {
+  id               String               @id @default(uuid()) @db.Uuid
+  idempotencyKey   String?              @unique @map("idempotency_key") @db.VarChar(100)
+  requestHash      String               @default("") @map("request_hash") @db.Char(64)
+  status           InventoryCountStatus @default(DRAFT)
+  createdById      String               @map("created_by_id") @db.Uuid
+  createdBy        User                 @relation("InventoryCountCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedById    String?              @map("confirmed_by_id") @db.Uuid
+  confirmedBy      User?                @relation("InventoryCountConfirmer", fields: [confirmedById], references: [id], onDelete: Restrict)
+  stockOperationId String?              @unique @map("stock_operation_id") @db.Uuid
+  stockOperation   StockOperation?      @relation(fields: [stockOperationId], references: [id], onDelete: Restrict)
+  countedAt        DateTime             @default(now()) @map("counted_at") @db.Timestamptz(3)
+  confirmedAt      DateTime?            @map("confirmed_at") @db.Timestamptz(3)
+  items            InventoryCountItem[]
+
+  @@index([status, countedAt])
+  @@map("inventory_counts")
+}
+
+model InventoryCountItem {
+  id                String         @id @default(uuid()) @db.Uuid
+  inventoryCountId  String         @map("inventory_count_id") @db.Uuid
+  inventoryCount    InventoryCount @relation(fields: [inventoryCountId], references: [id], onDelete: Cascade)
+  ingredientId      String         @map("ingredient_id") @db.Uuid
+  ingredient        Ingredient     @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  accountedQuantity Decimal        @map("accounted_quantity") @db.Decimal(16, 6)
+  actualQuantity    Decimal?       @map("actual_quantity") @db.Decimal(16, 6)
+  difference        Decimal?       @db.Decimal(16, 6)
+  unitCost          Decimal?       @map("unit_cost") @db.Decimal(16, 6)
+
+  @@unique([inventoryCountId, ingredientId])
+  @@index([ingredientId])
+  @@map("inventory_count_items")
+}
